@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PhishGuard</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 13px/1.5 system-ui, sans-serif; width: 340px; margin: 0; padding: 14px; }
+    h1 { font-size: 14px; margin: 0 0 8px; letter-spacing: 0.02em; }
+    .url { color: #666; word-break: break-all; font-size: 11px; margin-bottom: 10px; }
+    #decision { font-weight: 700; font-size: 16px; margin: 6px 0; }
+    .block { color: #c62828; }
+    .review { color: #ef6c00; }
+    .allow { color: #2e7d32; }
+    .error { color: #616161; }
+    ul { padding-left: 18px; margin: 6px 0; }
+    li { margin: 3px 0; }
+    .score { font-variant-numeric: tabular-nums; color: #666; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h1>PhishGuard</h1>
+  <div class="url" id="url">Checking current tab…</div>
+  <div id="decision" class="error">—</div>
+  <div class="score" id="score"></div>
+  <ul id="reasons"></ul>
+  <script src="popup.js"></script>
+</body>
+</html>
