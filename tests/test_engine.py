@@ -42,10 +42,17 @@ def test_verdict_payload_shape(bundle):
     payload = check("https://аpple.com/verify", bundle).as_dict()
     assert set(payload) == {
         "url", "decision", "score", "model_probability", "rule_risk",
-        "forced_by_rules", "reasons", "flags", "top_features",
+        "forced_by_rules", "reasons", "flags", "top_features", "suggested_domain",
     }
     assert 0.0 <= payload["score"] <= 1.0
     assert payload["flags"][0]["id"] == "homograph_brand"
+    assert payload["suggested_domain"] == "apple.com"
+
+
+def test_spoofed_urls_suggest_the_canonical_domain(bundle):
+    assert check("https://paypa1.com/login", bundle).suggested_domain == "paypal.com"
+    assert check("https://apple.secure-portal.top/session", bundle).suggested_domain == "apple.com"
+    assert check("https://support.apple.com/account/security", bundle).suggested_domain is None
 
 
 def test_invalid_inputs(bundle):

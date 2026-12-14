@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from phishguard.features import FEATURES, Flag, analyze
+from phishguard.features import BRAND_DOMAINS, FEATURES, Flag, analyze
 from phishguard.model import Bundle, load
 
 DEFAULT_BLOCK = 0.75
@@ -29,6 +29,7 @@ class Verdict:
     forced_by_rules: bool
     flags: list[Flag] = field(default_factory=list)
     top_features: list[dict] = field(default_factory=list)
+    suggested_domain: str | None = None
 
     def as_dict(self) -> dict:
         return {
@@ -41,6 +42,7 @@ class Verdict:
             "reasons": [flag.description for flag in self.flags],
             "flags": [flag.as_dict() for flag in self.flags],
             "top_features": self.top_features,
+            "suggested_domain": self.suggested_domain,
         }
 
 
@@ -101,6 +103,10 @@ def check(
     else:
         decision = "allow"
 
+    suggested = next(
+        (BRAND_DOMAINS[flag.brand] for flag in analysis.flags if flag.brand in BRAND_DOMAINS),
+        None,
+    )
     return Verdict(
         url=url,
         decision=decision,
@@ -110,6 +116,7 @@ def check(
         forced_by_rules=forced,
         flags=analysis.flags,
         top_features=_top_features(bundle, analysis.feature_vector()),
+        suggested_domain=suggested,
     )
 
 

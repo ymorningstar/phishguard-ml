@@ -51,6 +51,24 @@ BRANDS = [
     "instagram", "whatsapp", "coinbase", "binance", "steam", "dropbox", "adobe", "dhl",
 ]
 
+BRAND_DOMAINS = {
+    "apple": "apple.com",
+    "google": "google.com",
+    "microsoft": "microsoft.com",
+    "paypal": "paypal.com",
+    "amazon": "amazon.com",
+    "netflix": "netflix.com",
+    "facebook": "facebook.com",
+    "instagram": "instagram.com",
+    "whatsapp": "whatsapp.com",
+    "coinbase": "coinbase.com",
+    "binance": "binance.com",
+    "steam": "steamcommunity.com",
+    "dropbox": "dropbox.com",
+    "adobe": "adobe.com",
+    "dhl": "dhl.com",
+}
+
 SUSPICIOUS_TLDS = {
     "zip", "mov", "xyz", "top", "club", "online", "site", "icu", "buzz",
     "monster", "rest", "fit", "click", "link", "live", "download",
@@ -159,9 +177,13 @@ class Flag:
     id: str
     weight: float
     description: str
+    brand: str | None = None
 
     def as_dict(self) -> dict:
-        return {"id": self.id, "weight": round(self.weight, 2), "description": self.description}
+        payload = {"id": self.id, "weight": round(self.weight, 2), "description": self.description}
+        if self.brand is not None:
+            payload["brand"] = self.brand
+        return payload
 
 
 @dataclass
@@ -220,6 +242,7 @@ def analyze(raw_url: str) -> Analysis:
             flags.append(Flag(
                 "homograph_brand", 0.97,
                 f"host label {decoded!r} renders as '{folded}' but is not the real domain",
+                brand=folded,
             ))
         elif folded in BRANDS:
             # The brand spelled directly in ASCII. Legitimate when it is the
@@ -235,6 +258,7 @@ def analyze(raw_url: str) -> Analysis:
                         flags.append(Flag(
                             "brand_lure_host", 0.85,
                             f"host label {decoded!r} combines brand '{brand}' with lure words",
+                            brand=brand,
                         ))
                     break
                 forms = _visual_forms(folded)
@@ -243,6 +267,7 @@ def analyze(raw_url: str) -> Analysis:
                     flags.append(Flag(
                         "typosquat_brand", 0.90,
                         f"host label {decoded!r} visually renders as brand '{brand}'",
+                        brand=brand,
                     ))
                     break
                 if any(edit_distance(form, brand) == 1 for form in forms):
@@ -250,6 +275,7 @@ def analyze(raw_url: str) -> Analysis:
                     flags.append(Flag(
                         "typosquat_brand", 0.90,
                         f"host label {decoded!r} is one typo away from brand '{brand}'",
+                        brand=brand,
                     ))
                     break
 
@@ -259,6 +285,7 @@ def analyze(raw_url: str) -> Analysis:
                 flags.append(Flag(
                     "brand_in_subdomain", 0.86,
                     f"brand '{matched_brand}' sits in a subdomain of unrelated domain {'.'.join(labels[-2:])!r}",
+                    brand=matched_brand,
                 ))
 
         if mixed and homoglyphs:
@@ -273,12 +300,14 @@ def analyze(raw_url: str) -> Analysis:
             flags.append(Flag(
                 "punycode_impersonation", 0.88,
                 "Punycode host decodes to a brand it does not own",
+                brand=brands_in_host[0],
             ))
 
     if suffix.lower() in SUSPICIOUS_TLDS and brands_in_host:
         flags.append(Flag(
             "brand_on_risky_tld", 0.80,
             f"brand uses risky top-level domain '.{suffix}'",
+            brand=brands_in_host[0],
         ))
 
     if "@" in authority and http_scheme:

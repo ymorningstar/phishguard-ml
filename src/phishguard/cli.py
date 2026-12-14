@@ -11,6 +11,7 @@ from pathlib import Path
 from phishguard import __version__
 from phishguard.engine import DEFAULT_BLOCK, DEFAULT_REVIEW, check
 from phishguard.model import load, save, train
+from phishguard.sarif import build as build_sarif
 
 DEFAULT_MODEL = Path(os.environ.get("PHISHGUARD_MODEL", "models/phishguard.joblib"))
 EXIT_ALLOW, EXIT_REVIEW, EXIT_BLOCK = 0, 1, 2
@@ -57,6 +58,8 @@ def _render_human(verdict) -> str:
         top = verdict.top_features[:3]
         detail = ", ".join(f"{row['feature']}={row['value']}" for row in top)
         lines.append(f"  - model-only detection; strongest deviations: {detail}")
+    if verdict.suggested_domain:
+        lines.append(f"  ! legitimate domain: {verdict.suggested_domain}")
     return "\n".join(lines)
 
 
@@ -82,6 +85,71 @@ def _cmd_check(args: argparse.Namespace) -> int:
     if any(verdict.decision == "review" for verdict in verdicts):
         return EXIT_REVIEW
     return EXIT_ALLOW
+
+
+def _filtered(stream, limit: int):
+    seen = 0
+    for line in stream:
+        candidate = line.strip()
+        if not candidate or candidate.startswith("#"):
+            continue
+        yield candidate
+        seen += 1
+        if seen >= limit:
+            return
+
+
+def _iter_urls(source: str, limit: int):
+    if source == "-":
+        yield from _filtered(sys.stdin, limit)
+        return
+    with open(source, "r", encoding="utf-8", errors="replace") as stream:
+        yield from _filtered(stream, limit)
+
+
+def _batch_exit(verdicts) -> int:
+    if any(verdict.decision == "block" for verdict in verdicts):
+        return EXIT_BLOCK
+    if any(verdict.decision == "review" for verdict in verdicts):
+        return EXIT_REVIEW
+    return EXIT_ALLOW
+
+
+def _cmd_batch(args: argparse.Namespace) -> int:
+    block, review = _thresholds(args.block_threshold, args.review_threshold)
+    if args.limit < 1:
+        raise SystemExit("error: --limit must be at least 1")
+    path = Path(args.model)
+    if not path.exists():
+        raise SystemExit(f"error: model not found at {path}. Run: phishguard train")
+    bundle = load(path)
+    urls = list(_iter_urls(args.input, args.limit))
+    if not urls:
+        raise SystemExit("error: no URLs found in input")
+
+    verdicts, skipped = [], 0
+    for url in urls:
+        try:
+            verdicts.append(check(url, bundle, block_threshold=block, review_threshold=review))
+        except ValueError:
+            skipped += 1
+            print(f"skipped invalid URL: {url[:120]}", file=sys.stderr)
+
+    if args.format == "sarif":
+        print(json.dumps(build_sarif(verdicts, tool_version=__version__), indent=2))
+    elif args.format == "ndjson":
+        for verdict in verdicts:
+            print(json.dumps(verdict.as_dict(), separators=(",", ":")))
+    else:
+        print("\n".join(_render_human(verdict) for verdict in verdicts))
+        blocked = sum(1 for v in verdicts if v.decision == "block")
+        reviewed = sum(1 for v in verdicts if v.decision == "review")
+        allowed = len(verdicts) - blocked - reviewed
+        print(
+            f"\n{len(verdicts)} checked · {blocked} blocked · {reviewed} review · "
+            f"{allowed} allowed · {skipped} skipped"
+        )
+    return _batch_exit(verdicts)
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
@@ -119,6 +187,15 @@ def build_parser() -> argparse.ArgumentParser:
     check_parser.add_argument("--block-threshold", type=float, default=DEFAULT_BLOCK)
     check_parser.add_argument("--review-threshold", type=float, default=DEFAULT_REVIEW)
     check_parser.set_defaults(func=_cmd_check)
+
+    batch_parser = sub.add_parser("batch", help="classify a URL list (file or stdin)")
+    batch_parser.add_argument("--input", default="-", help="path to the list, or - for stdin")
+    batch_parser.add_argument("--format", choices=("text", "ndjson", "sarif"), default="text")
+    batch_parser.add_argument("--limit", type=int, default=10000, help="maximum URLs to read")
+    batch_parser.add_argument("--model", default=str(DEFAULT_MODEL), help="model path")
+    batch_parser.add_argument("--block-threshold", type=float, default=DEFAULT_BLOCK)
+    batch_parser.add_argument("--review-threshold", type=float, default=DEFAULT_REVIEW)
+    batch_parser.set_defaults(func=_cmd_batch)
 
     serve_parser = sub.add_parser("serve", help="run the local HTTP service")
     serve_parser.add_argument("--host", default="127.0.0.1")
