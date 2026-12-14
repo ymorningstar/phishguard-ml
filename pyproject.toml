@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "phishguard-ml"
+version = "0.1.0"
+description = "Offline phishing-URL classifier with IDN homoglyph, Punycode, typosquat, and brand-mismatch detection."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Youssif Abdelfattah", email = "ymorningstar@users.noreply.github.com" }]
+requires-python = ">=3.10"
+dependencies = [
+  "scikit-learn>=1.5",
+  "numpy>=1.26",
+  "joblib>=1.4",
+]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.115", "uvicorn>=0.30"]
+dev = ["pytest>=8.0", "httpx>=0.27", "fastapi>=0.115"]
+
+[project.scripts]
+phishguard = "phishguard.cli:entrypoint"
+
+[project.urls]
+Homepage = "https://github.com/ymorningstar/phishguard-ml"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/phishguard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
