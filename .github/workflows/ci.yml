@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,server]"
+          pip install ruff==0.17.7
+      - name: Lint
+        run: ruff check src tests scripts
+      - name: Test
+        run: python -m pytest -q
+      - name: Benchmark smoke
+        run: python scripts/benchmark.py --rows 600 --latency-samples 30
+      - name: CLI smoke
+        run: |
+          phishguard train --rows 1200 --seed 9 --model /tmp/phishguard.joblib
+          phishguard check https://support.apple.com --model /tmp/phishguard.joblib
+          phishguard check https://xn--pple-43d.com --model /tmp/phishguard.joblib && exit 1 || test $? -eq 2
+          phishguard batch --input examples/urls.txt --format sarif --model /tmp/phishguard.joblib > /tmp/phish.sarif || true
+          python -c "import json; json.load(open('/tmp/phish.sarif'))"

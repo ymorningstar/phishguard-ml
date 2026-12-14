@@ -1,0 +1,8 @@
+# Mixed URL list used by README demos and CI smoke checks.
+# Comments and blank lines are ignored by `phishguard batch`.
+https://arxiv.org/abs/2401.00001
+https://github.com/ymorningstar/phishguard-ml
+https://support.apple.com/account/security
+https://paypal-secure-login441.xyz/verify
+https://xn--pple-43d.com/verify
+https://apple.com@secure-portal.example.net/login
