@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -14,6 +15,8 @@ DEFAULT_REVIEW = 0.50
 FORCING_RULE_RISK = 0.90
 MODEL_WEIGHT = 0.70
 RULE_WEIGHT = 0.30
+MAX_URL_LENGTH = 8192
+_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 
 
 @dataclass
@@ -73,6 +76,11 @@ def check(
 ) -> Verdict:
     if not isinstance(url, str) or not url.strip():
         raise ValueError("url must be a non-empty string")
+    if len(url) > MAX_URL_LENGTH:
+        raise ValueError(f"url exceeds the {MAX_URL_LENGTH}-character limit")
+    scheme = _SCHEME.match(url.strip())
+    if scheme and scheme.group(1).lower() not in ("http", "https"):
+        raise ValueError("only http(s) URLs can be checked")
     if not (0.0 < review_threshold < block_threshold <= 1.0):
         raise ValueError("thresholds must satisfy 0 < review < block <= 1")
 
@@ -112,7 +120,7 @@ class Engine:
         self.bundle = bundle
 
     @classmethod
-    def from_file(cls, path: str | Path) -> "Engine":
+    def from_file(cls, path: str | Path) -> Engine:
         return cls(load(path))
 
     def check(self, url: str, **kwargs) -> Verdict:

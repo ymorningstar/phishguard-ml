@@ -66,9 +66,12 @@ def _cmd_check(args: argparse.Namespace) -> int:
     if not path.exists():
         raise SystemExit(f"error: model not found at {path}. Run: phishguard train")
     bundle = load(path)
-    verdicts = [
-        check(url, bundle, block_threshold=block, review_threshold=review) for url in args.urls
-    ]
+    verdicts = []
+    for url in args.urls:
+        try:
+            verdicts.append(check(url, bundle, block_threshold=block, review_threshold=review))
+        except ValueError as exc:
+            raise SystemExit(f"error: {exc}") from exc
     if args.json:
         payload = {"model": str(path), "results": [verdict.as_dict() for verdict in verdicts]}
         print(json.dumps(payload, indent=2))

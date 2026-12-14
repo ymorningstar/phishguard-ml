@@ -60,6 +60,12 @@ def test_missing_model_is_a_clear_error(tmp_path):
     assert "phishguard train" in str(exc.value)
 
 
+def test_non_http_url_is_a_clear_error(trained_model):
+    with pytest.raises(SystemExit) as exc:
+        entrypoint(["check", "javascript:alert(1)", "--model", trained_model])
+    assert "http(s)" in str(exc.value)
+
+
 def test_bad_thresholds(tmp_path):
     with pytest.raises(SystemExit) as exc:
         entrypoint([

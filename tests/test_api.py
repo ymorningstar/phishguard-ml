@@ -44,6 +44,13 @@ def test_requires_exactly_one_field(client):
 
 def test_empty_url_is_rejected(client):
     assert client.post("/v1/check", json={"url": "   "}).status_code == 400
+    assert client.post("/v1/check", json={"urls": []}).status_code == 422
+
+
+def test_non_http_scheme_is_rejected(client):
+    right = client.post("/v1/check", json={"url": "javascript:alert(1)"})
+    assert right.status_code == 400
+    assert "http(s)" in right.json()["detail"]
 
 
 def test_batch_limit(client):

@@ -16,10 +16,10 @@ MAX_URLS = 100
 
 class CheckRequest(BaseModel):
     url: str | None = Field(default=None, max_length=4096)
-    urls: list[str] | None = Field(default=None, max_length=MAX_URLS)
+    urls: list[str] | None = Field(default=None, min_length=1, max_length=MAX_URLS)
 
     @model_validator(mode="after")
-    def _exactly_one(self) -> "CheckRequest":
+    def _exactly_one(self) -> CheckRequest:
         if (self.url is None) == (self.urls is None):
             raise ValueError("provide exactly one of 'url' or 'urls'")
         if self.urls is not None and any(not isinstance(u, str) for u in self.urls):

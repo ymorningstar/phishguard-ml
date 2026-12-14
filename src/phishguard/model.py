@@ -103,8 +103,8 @@ def train(samples: list[Sample] | None = None, *, rows: int = 4000, seed: int = 
     predictions = (probabilities >= 0.5).astype(int)
     test_kinds = [kinds[i] for i in test_idx]
     metrics = _report(labels[test_idx], predictions, probabilities, test_kinds)
-    metrics["train_rows"] = int(len(train_idx))
-    metrics["test_rows"] = int(len(test_idx))
+    metrics["train_rows"] = len(train_idx)
+    metrics["test_rows"] = len(test_idx)
     metrics["train_seconds"] = round(train_seconds, 2)
 
     import sklearn
@@ -119,7 +119,7 @@ def train(samples: list[Sample] | None = None, *, rows: int = 4000, seed: int = 
         feature_means={name: round(float(value), 4) for name, value in zip(FEATURES, matrix.mean(axis=0), strict=True)},
         feature_stds={name: round(float(value), 4) for name, value in zip(FEATURES, matrix.std(axis=0), strict=True)},
         importances=importances,
-        trained_rows=int(len(train_idx)),
+        trained_rows=len(train_idx),
         train_seconds=round(train_seconds, 2),
         sklearn_version=sklearn.__version__,
     )

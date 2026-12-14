@@ -6,9 +6,10 @@ from phishguard.engine import check
 class WeakModel:
     """Stub that always says benign — rules must still force a block."""
 
-    feature_means: dict = {}
-    feature_stds: dict = {}
-    importances: dict = {}
+    def __init__(self) -> None:
+        self.feature_means: dict = {}
+        self.feature_stds: dict = {}
+        self.importances: dict = {}
 
     def predict_proba(self, vector):
         return 0.01
@@ -50,6 +51,12 @@ def test_verdict_payload_shape(bundle):
 def test_invalid_inputs(bundle):
     with pytest.raises(ValueError):
         check("   ", bundle)
+    with pytest.raises(ValueError):
+        check("javascript:alert(document.cookie)", bundle)
+    with pytest.raises(ValueError):
+        check("mailto:security@example.com", bundle)
+    with pytest.raises(ValueError):
+        check("https://example.com/" + "a" * 9000, bundle)
     with pytest.raises(ValueError):
         check("https://example.com", bundle, block_threshold=0.4, review_threshold=0.6)
     with pytest.raises(ValueError):
