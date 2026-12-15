@@ -8,6 +8,10 @@
 ![Offline / local-first](https://img.shields.io/badge/offline-local--first-brightgreen.svg)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5%2B-F7931E.svg)
 
+![Live Demo](docs/demo.gif)
+
+*Recorded from a real run: Six real URLs scored offline with homoglyph and reason evidence.*
+
 URL reputation APIs insert 100–800 ms between a click and the page, and they learn
 every URL you visit. This project takes the opposite approach: a gradient-boosted
 classifier over 30 lexical features, fused with **exact Unicode spoofing rules** —
