@@ -12,6 +12,8 @@
 
 *Recorded from a real run: Six real URLs scored offline with homoglyph and reason evidence.*
 
+**Windows download:** the one-file `phishguard.exe` on [Releases](https://github.com/ymorningstar/phishguard-ml/releases/latest) bundles scikit-learn, so `train`, `check`, `batch`, and `serve` run without a Python install.
+
 URL reputation APIs insert 100–800 ms between a click and the page, and they learn
 every URL you visit. This project takes the opposite approach: a gradient-boosted
 classifier over 30 lexical features, fused with **exact Unicode spoofing rules** —

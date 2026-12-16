@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "phishguard-ml"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline phishing-URL classifier with IDN homoglyph, Punycode, typosquat, and brand-mismatch detection."
 readme = "README.md"
 license = { text = "MIT" }
